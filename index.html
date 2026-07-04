@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dreamclass — Interactive Python Learning Platform</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-color: #2ecc71;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin: 0; font-size: 24px; }
+        p { margin: 5px 0 0 0; opacity: 0.9; }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 3x3 Матрицалық стиль */
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .matrix-grid { grid-template-columns: 1fr; }
+        }
+
+        .topic-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-left: 5px solid var(--accent-color);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .topic-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .topic-card h3 { margin: 0 0 10px 0; font-size: 16px; color: var(--primary-color); }
+
+        /* Тапсырма интерфейсі */
+        .task-window {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            display: none;
+            margin-top: 20px;
+        }
+
+        .level-dots {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .dot.active { background: var(--accent-color); }
+        .dot.completed { background: var(--success-color); }
+
+        pre {
+            background: #272822;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Consolas', monospace;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .option-btn {
+            background: #f1f2f6;
+            border: 1px solid #ced4da;
+            padding: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 15px;
+            transition: background 0.2s;
+        }
+
+        .option-btn:hover { background: #e4e7eb; }
+
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-back { background: #7f8c8d; margin-bottom: 15px; }
+
+        .tip-box {
+            background: #e8f4f8;
+            border-left: 4px solid var(--accent-color);
+            padding: 10px;
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Dreamclass — Интерактивті Python платформасы</h1>
+    <p>Мектеп-гимназия №1 | Заманауи мұғалім – Цифрлық көшбасшы</p>
+</header>
+
+<div class="container">
+    <button class="btn btn-back" id="backToGrid" style="display:none;">← Бас мәзірге оралу</button>
+    
+    <div class="matrix-grid" id="matrixGrid"></div>
+
+    <div class="task-window" id="taskWindow">
+        <h2 id="taskTitle">Тапсырма аты</h2>
+        <p id="taskDesc" style="color: #666; margin-bottom: 20px;"></p>
+        
+        <div class="level-dots" id="levelDots"></div>
+
+        <div id="codeDisplayArea" style="display:none;">
+            <p><strong>Бағдарлама кодының көрінісі:</strong></p>
+            <pre><code id="codeBlock"></code></pre>
+        </div>
+
+        <div id="questionArea">
+            <p id="levelPrompt" style="font-weight: bold; font-size: 16px;"></p>
+            <div class="options-container" id="optionsContainer"></div>
+        </div>
+
+        <button class="btn" id="nextLevelBtn" style="display:none;">Келесі деңгей →</button>
+        <div class="tip-box" id="tipBox"></div>
+    </div>
+</div>
+
+<script>
+    // БАРЛЫҚ 20 БӨЛІМНІҢ БІРІКТІРІЛГЕН ТАПСЫРМАЛАР БАЗАСЫ
+    const taskDatabase = {
+        // === 1-БӨЛІМ ===
+        "1_1": {
+            title: "1. Алғашқы бағдарлама (print())",
+            description: "Экранға 'Сәлем, Python!' деген мәтінді шығаратын алғашқы бағдарламаңызды жазыңыз. Мәтін соңында түсіндірме (комментарий) қалдырыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Python-да мәтінді экранға шығару үшін қандай функция жауап береді?", options: [{text:"print() функциясы", isCorrect:true}, {text:"input() функциясы", isCorrect:false}], code: "# Шарт талданды\n" },
+                2: { prompt: "Бағдарлама жұмысына әсер етпейтін, кодты түсіндіру үшін жазылатын жол қалай аталады?", options: [{text:"Айнымалы", isCorrect:false}, {text:"Түсіндірме (комментарий)", isCorrect:true}], code: "# print() таңдалды\n" },
+                3: { prompt: "Бос орынға сәйкес келетін нұсқаны таңдаңыз:\n____('Сәлем, Python!') # Бұл менің алғашқы кодым", options: [{text:"print", isCorrect:true}, {text:"output", isCorrect:false}], code: "____('Сәлем, Python!') # Бұл менің алғашқы кодым" },
+                4: { prompt: "Кодты толық және қатесіз жазып шығыңыз.", options: [], code: "print('Сәлем, Python!') # Бұл менің алғашқы кодым" },
+                5: { prompt: "Тамаша! print() функциясы мен '#' таңбасы арқылы комментарий жазуды үйрендіңіз.", options: [], code: "print('Сәлем, Python!') # Бұл менің алғашқы кодым\n# Дайын! ✅" }
+            },
+            helpTips: { 1: "Экранға ақпаратты шығару үшін тек print() қолданылады.", 2: "Python-да комментарийлер торсық (#) таңбасынан басталады.", 3: "Функция аты кіші әріптермен жазылады: print." }
+        },
+        "1_2": {
+            title: "2. IDE ортасында екі жол шығару",
+            description: "Экранға екі бөлек жолға мәтін шығаратын бағдарлама құрыңыз. Бірінші жолда мектеп аты, екінші жолда сыныбыңыз жазылсын.",
+            type: "Келесі күрделі есеп",
+            levels: {
+                1: { prompt: "Екі жолды шығару үшін не істейміз?", options: [{text:"Екі рет print() функциясын қолданамыз", isCorrect:true}, {text:"input() арқылы сұраймыз", isCorrect:false}], code: "" },
+                2: { prompt: "Бағдарламалау ортасы кодты қалай оқиды?", options: [{text:"Жоғарыдан төмен қарай кезекпен", isCorrect:true}, {text:"Төменнен жоғары қарай", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nprint('№1 мектеп')\n____('11 сынып')", options: [{text:"print", isCorrect:true}, {text:"write", isCorrect:false}], code: "print('№1 мектеп')\n____('11 сынып')" },
+                4: { prompt: "Кодты толық аяқтаңыз.", options: [], code: "print('№1 мектеп')\nprint('11 сынып')" },
+                5: { prompt: "Жарайсыз! IDE-де көпжолды код жазуды меңгердіңіз.", options: [], code: "print('№1 мектеп')\nprint('11 сынып')\n# Дайын! ✅" }
+            },
+            helpTips: { 1: "Әр жаңа print() функциясы мәтінді жаңа жолдан бастайды." }
+        },
+
+        // === 2-БӨЛІМ ===
+        "2_1": {
+            title: "3. Айнымалыға мән беру және типін анықтау",
+            description: "Айнымалы құрып, оған бүтін сан мәнін беріңіз. Содан кейін оның типін type() функциясы арқылы экранға шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Деректердің типін анықтайтын функция қандай?", options: [{text:"type() функциясы", isCorrect:true}, {text:"print() функциясы", isCorrect:false}], code: "" },
+                2: { prompt: "Бүтін сандар типтері Python-да қалай аталады?", options: [{text:"float", isCorrect:false}, {text:"int", isCorrect:true}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nx = 25\nprint(____(x))", options: [{text:"type", isCorrect:true}, {text:"int", isCorrect:false}], code: "x = 25\nprint(____(x))" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "x = 25\nprint(type(x))" },
+                5: { prompt: "Керемет! Сіз айнымалы құруды және оның типі 'int' екенін анықтауды үйрендіңіз.", options: [], code: "x = 25\nprint(type(x))\n# <class 'int'> ✅" }
+            },
+            helpTips: { 1: "type(айнымалы_аты) оның мәліметтер типін қайтарады." }
+        },
+        "2_2": {
+            title: "4. Логикалық тип (bool)",
+            description: "Айнымалыға логикалық 'True' мәнін меншіктеп, оның типін экранға шығарыңыз.",
+            type: "Келесі күрделі есеп",
+            levels: {
+                1: { prompt: "Логикалық тип (Ақиқат/Жалған) қалай аталады?", options: [{text:"bool", isCorrect:true}, {text:"str", isCorrect:false}], code: "" },
+                2: { prompt: "Python-да True және False қалай жазылады?", options: [{text:"Бас әріппен басталып жазылады", isCorrect:true}, {text:"Тек кіші әріппен жазылады", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nis_active = ____\nprint(type(is_active))", options: [{text:"True", isCorrect:true}, {text:"true", isCorrect:false}], code: "is_active = ____\nprint(type(is_active))" },
+                4: { prompt: "Кодты жазыңыз.", options: [], code: "is_active = True\nprint(type(is_active))" },
+                5: { prompt: "Тамаша! Логикалық типті (bool) меңгердіңіз.", options: [], code: "is_active = True\nprint(type(is_active))\n# <class 'bool'> ✅" }
+            }
+        },
+
+        // === 3-БӨЛІМ ===
+        "3_1": {
+            title: "5. Сандық енгізу және f-string форматтау",
+            description: "Пайдаланушыдан жасын (бүтін сан) сұрап, экранға f-string арқылы 'Сіздің жасыңыз: [жас]' деп шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Пайдаланушыдан мәліметті бүтін сан түрінде қабылдау үшін қандай комбинация қолданылады?", options: [{text:"int(input())", isCorrect:true}, {text:"input()", isCorrect:false}], code: "" },
+                2: { prompt: "Мәтін ішіне айнымалыны оңай кірістіру үшін қолданылатын формат қалай аталады?", options: [{text:"f-string (f'...')", isCorrect:true}, {text:"plain text", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nage = int(input())\nprint(____'Сіздің жасыңыз: {age}')", options: [{text:"f", isCorrect:true}, {text:"str", isCorrect:false}], code: "age = int(input())\nprint(____'Сіздің жасыңыз: {age}')" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "age = int(input())\nprint(f'Сіздің жасыңыз: {age}')" },
+                5: { prompt: "Керемет! f-string арқылы айнымалыларды мәтінге ыңғайлы форматта шығаруды үйрендіңіз.", options: [], code: "age = int(input())\nprint(f'Сіздің жасыңыз: {age}')\n# Сәтті! ✅" }
+            }
+        },
+        "3_2": {
+            title: "6. Нақты санды енгізу",
+            description: "Пайдаланушыдан заттың бағасын (бөлшек сан) сұрап, оны float түрінде қабылдап, экранға шығарыңыз.",
+            type: "Келесі күрделі есеп",
+            levels: {
+                1: { prompt: "Бөлшек санды пернетақтадан енгізу үшін не қолданылады?", options: [{text:"float(input())", isCorrect:true}, {text:"int(input())", isCorrect:false}], code: "" },
+                2: { prompt: "Енгізілген бағаны экранға көрсету үшін қай функция қолданылады?", options: [{text:"print()", isCorrect:true}, {text:"input()", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nprice = ____(input())\nprint(f'Бағасы: {price}')", options: [{text:"float", isCorrect:true}, {text:"int", isCorrect:false}], code: "price = ____(input())\nprint(f'Бағасы: {price}')" },
+                4: { prompt: "Кодты жазыңыз.", options: [], code: "price = float(input())\nprint(f'Бағасы: {price}')" },
+                5: { prompt: "Керемет! Нақты сандармен жұмысты меңгердіңіз.", options: [], code: "price = float(input())\nprint(f'Бағасы: {price}')\n# ✅" }
+            }
+        },
+
+        // === 4-БӨЛІМ ===
+        "4_1": {
+            title: "7. Қалдық табу және бүтін бөлу",
+            description: "Пайдаланушыдан екі сан алып, бірінші санды екінші санға бөлгендегі бүтін бөлігі мен қалдығын анықтаңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Python-да бүтін бөлуді есептейтін оператор қандай?", options: [{text:"// операторы", isCorrect:true}, {text:"/ операторы", isCorrect:false}], code: "" },
+                2: { prompt: "Бөліндінің тек қалдығын табу үшін қай таңба жазылады?", options: [{text:"% таңбасы", isCorrect:true}, {text:"* таңбасы", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\na = 17\nb = 5\nbutin = a // b\nkaldik = a ____ b", options: [{text:"%", isCorrect:true}, {text:"/", isCorrect:false}], code: "a = 17\nb = 5\nbutin = a // b\nkaldik = a ____ b" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "a = int(input())\nb = int(input())\nprint(a // b)\nprint(a % b)" },
+                5: { prompt: "Керемет! Арифметикалық арнайы амалдарды (// және %) меңгердіңіз.", options: [], code: "a = 17\nb = 5\nprint(a // b)\nprint(a % b)\n# Аяқталды! ✅" }
+            }
+        },
+        "4_2": {
+            title: "8. Амалдардың орындалу реті",
+            description: "Математикалық өрнекті есептеңіз: Нақты енгізілген a және b сандарының қосындысын 3-ке көбейту кодын жазыңыз.",
+            type: "Келесі күрделі есеп",
+            levels: {
+                1: { prompt: "Математикадағыдай, бірінші қосу орындалуы үшін не істейміз?", options: [{text:"Жақшаға аламыз (a + b)", isCorrect:true}, {text:"Кодты бөлек жазамыз", isCorrect:false}], code: "" },
+                2: { prompt: "Көбейту таңбасы қалай жазылады?", options: [{text:"* таңбасы", isCorrect:true}, {text:"x әрпі", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\na = float(input())\nb = float(input())\nresult = ____ * 3", options: [{text:"(a + b)", isCorrect:true}, {text:"a + b", isCorrect:false}], code: "a = float(input())\nb = float(input())\nresult = ____ * 3" },
+                4: { prompt: "Кодты аяқтаңыз.", options: [], code: "a = float(input())\nb = float(input())\nprint((a + b) * 3)" },
+                5: { prompt: "Тамаша! Амалдардың басымдық ретін жақсы түсіндіңіз.", options: [], code: "a = float(input())\nb = float(input())\nprint((a + b) * 3)\n# ✅" }
+            }
+        },
+
+        // === 5-БӨЛІМ ===
+        "5_1": {
+            title: "9. Теңдікті тексеру",
+            description: "Пайдаланушы енгізген сан 100-ге тең екенін анықтап, логикалық жауапты (True/False) шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Python-да екі мәннің бір-біріне 'тең' екенін тексеретін оператор қандай?", options: [{text:"== операторы", isCorrect:true}, {text:"= операторы", isCorrect:false}], code: "" },
+                2: { prompt: "Жалғыз теңдік таңбасы (=) не үшін керек?", options: [{text:"Мән беру (меншіктеу) үшін", isCorrect:true}, {text:"Салыстыру үшін", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nnum = int(input())\nprint(num ____ 100)", options: [{text:"==", isCorrect:true}, {text:"=", isCorrect:false}], code: "num = int(input())\nprint(num ____ 100)" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "num = int(input())\nprint(num == 100)" },
+                5: { prompt: "Керемет! Салыстыру операторы (==) әрқашан bool мәнін беретінін білдіңіз.", options: [], code: "num = int(input())\nprint(num == 100)\n# Теңдік тексерілді ✅" }
+            }
+        },
+        "5_2": {
+            title: "10. Үлкен немесе тең (>=)",
+            description: "Пайдаланушының ұпайы 50-ден үлкен немесе тең екенін тексеретін бағдарлама жазыңыз.",
+            type: "Келесі күрделі есеп",
+            levels: {
+                1: { prompt: "'Үлкен немесе тең' таңбасы қалай құралады?", options: [{text:">= таңбасымен", isCorrect:true}, {text:"=> таңбасымен", isCorrect:false}], code: "" },
+                2: { prompt: "Ұпай тура 50 болса, '>= 50' шарты не береді?", options: [{text:"True", isCorrect:true}, {text:"False", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nscore = int(input())\nprint(score ____ 50)", options: [{text:">=", isCorrect:true}, {text:">", isCorrect:false}], code: "score = int(input())\nprint(score ____ 50)" },
+                4: { prompt: "Кодты аяқтаңыз.", options: [], code: "score = int(input())\nprint(score >= 50)" },
+                5: { prompt: "Жарайсыз! >= операторын дұрыс қолдандыңыз.", options: [], code: "score = int(input())\nprint(score >= 50)\n# ✅" }
+            }
+        },
+
+        // === 6-БӨЛІМ ===
+        "6_1": {
+            title: "11. Қос шартты бірдей тексеру (and)",
+            description: "Енгізілген санның бір уақытта әрі 10-нан үлкен, әрі 20-дан кіші екенін (аралықты) анықтаңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Екі шарт та БІРДЕЙ орындалуы үшін қай логикалық оператор керек?", options: [{text:"and операторы", isCorrect:true}, {text:"or операторы", isCorrect:false}], code: "" },
+                2: { prompt: "and операторы қай кезде ғана True береді?", options: [{text:"Екі жағы да True болса", isCorrect:true}, {text:"Бір жағы True болса жеткілікті", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nx = int(input())\nprint(x > 10 ____ x < 20)", options: [{text:"and", isCorrect:true}, {text:"or", isCorrect:false}], code: "x = int(input())\nprint(x > 10 ____ x < 20)" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "x = int(input())\nprint(x > 10 and x < 20)" },
+                5: { prompt: "Тамаша! Күрделі шарттарды 'and' арқылы біріктіруді үйрендіңіз.", options: [], code: "x = int(input())\nprint(x > 10 and x < 20)\n# Логикалық 'ЖӘНЕ' меңгерілді ✅" }
+            }
+        },
+        "6_2": {
+            title: "12. Теріске шығару (not)",
+            description: "Шарттың нәтижесін керісінше өзгертетін 'not' операторын қолданып, санның 0-ден үлкен ЕМЕС екенін тексеріңіз.",
+            type: "Келесі күрделі есеп",
+            levels: {
+                1: { prompt: "Шартты теріске шығаратын (True-ды False ететін) оператор қайсы?", options: [{text:"not операторы", isCorrect:true}, {text:"and операторы", isCorrect:false}], code: "" },
+                2: { prompt: "not (5 > 2) өрнегі не қайтарады?", options: [{text:"False", isCorrect:true}, {text:"True", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nx = int(input())\nprint(____ (x > 0))", options: [{text:"not", isCorrect:true}, {text:"no", isCorrect:false}], code: "x = int(input())\nprint(____ (x > 0))" },
+                4: { prompt: "Кодты жазыңыз.", options: [], code: "x = int(input())\nprint(not (x > 0))" },
+                5: { prompt: "Тамаша! Логикалық теріске шығару (not) операторы бағынды.", options: [], code: "x = int(input())\nprint(not (x > 0))\n# ✅" }
+            }
+        },
+
+        // === 7-БӨЛІМ ===
+        "7_1": {
+            title: "13. Үш тармақты шарт (if-elif-else)",
+            description: "Сан енгізіледі. Оң болса 'Оң', теріс болса 'Теріс', ал 0 болса 'Нөл' деп шығаратын толық тармақты бағдарлама жазыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Бірнеше шартты кезекпен тексеру үшін қолданылатын кілттік сөз қандай?", options: [{text:"elif", isCorrect:true}, {text:"else if", isCorrect:false}], code: "" },
+                2: { prompt: "Шарт жазылғаннан кейін оның соңына міндетті түрде не қойылады?", options: [{text:"Қос нүкте (:)", isCorrect:true}, {text:"Нүктелі үтір (;)", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nn = int(input())\nif n > 0:\n    print('Оң')\n____ n < 0:\n    print('Теріс')\nelse:\n    print('Нөл')", options: [{text:"elif", isCorrect:true}, {text:"else", isCorrect:false}], code: "n = int(input())\nif n > 0:\n    print('Оң')\n____ n < 0:\n    print('Теріс')\nelse:\n    print('Нөл')" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "n = int(input())\nif n > 0:\n    print('Оң')\nelif n < 0:\n    print('Теріс')\nelse:\n    print('Нөл')" },
+                5: { prompt: "Жарайсыз! Көптармақты логиканы толық игердіңіз.", options: [], code: "n = int(input())\nif n > 0:\n    print('Оң')\nelif n < 0:\n    print('Теріс')\nelse:\n    print('Нөл')\n# Дайын! ✅" }
+            }
+        },
+
+        // === 8-БӨЛІМ ===
+        "8_1": {
+            title: "14. for циклі және range() функциясы",
+            description: "Экранға 1-ден 5-ке дейінгі сандарды (5-тің өзін қоса) for циклімен кезекпен шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Белгілі бір аралықтағы сандар тізбегін жасау үшін қай функция қолданылады?", options: [{text:"range()", isCorrect:true}, {text:"len()", isCorrect:false}], code: "" },
+                2: { prompt: "range(1, 6) функциясы қай санға дейін ғана есептейді?", options: [{text:"5-ке дейін (6 кірмейді)", isCorrect:true}, {text:"6-ға дейін", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nfor i in ____(1, 6):\n    print(i)", options: [{text:"range", isCorrect:true}, {text:"list", isCorrect:false}], code: "for i in ____(1, 6):\n    print(i)" },
+                4: { prompt: "Кодты жазыңыз.", options: [], code: "for i in range(1, 6):\n    print(i)" },
+                5: { prompt: "Тамаша! range() функциясының соңғы шекарасы есепке кірмейтінін есте сақтаңыз.", options: [], code: "for i in range(1, 6):\n    print(i)\n# 1 2 3 4 5 ✅" }
+            }
+        },
+
+        // === 9-БӨЛІМ ===
+        "9_1": {
+            title: "15. Жолдарды тілімдеу (Slicing)",
+            description: "Енгізілген мәтіннің алғашқы 3 әрпін қиып алып (тілімдеп) экранға шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Жолдың ұзындығын анықтайтын функция қандай?", options: [{text:"len()", isCorrect:true}, {text:"count()", isCorrect:false}], code: "" },
+                2: { prompt: "Бағдарламалауда индекстеу қай саннан басталады?", options: [{text:"0-ден", isCorrect:true}, {text:"1-ден", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз (0-ден 3-ке дейін қию):\ntext = input()\nprint(text[____])", options: [{text:":3", isCorrect:true}, {text:"3", isCorrect:false}], code: "text = input()\nprint(text[____])" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "text = input()\nprint(text[:3])" },
+                5: { prompt: "Жарайсыз! Жолдарды тілімдеу [:3] форматын меңгердіңіз.", options: [], code: "text = input()\nprint(text[:3])\n# Сәтті! ✅" }
+            }
+        },
+
+        // === 10-БӨЛІМ ===
+        "10_1": {
+            title: "16. Тізімге элемент қосу (append)",
+            description: "Бос тізім құрыңыз. Оған append() арқылы 'алма' сөзін қосып, тізімді экранға шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Python-да тізім қандай жақшамен жасалады?", options: [{text:"Тік жақшалармен [ ]", isCorrect:true}, {text:"Жүйелі жақшалармен { }", isCorrect:false}], code: "" },
+                2: { prompt: "Тізімнің ең соңына жаңа элемент қосатын әдіс қалай аталады?", options: [{text:"append()", isCorrect:true}, {text:"insert()", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nжемістер = []\nжемістер.____('алма')\nprint(жемістер)", options: [{text:"append", isCorrect:true}, {text:"add", isCorrect:false}], code: "жемістер = []\nжемістер.____('алма')\nprint(жемістер)" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "jemister = []\njemister.append('алма')\nprint(jemister)" },
+                5: { prompt: "Керемет! Тізімдермен жұмыс негізін меңгердіңіз.", options: [], code: "jemister = []\njemister.append('алма')\nprint(jemister)\n# ['алма'] ✅" }
+            }
+        },
+
+        // === 11-БӨЛІМ ===
+        "11_1": {
+            title: "17. Tuple құру және оған қатынау",
+            description: "3 элементтен тұратын өзгермейтін кортеж (tuple) құрып, оның екінші (1-индекс) элементін экранға шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Кортеж (Tuple) тізімнен ең басты ерекшелігі қандай?", options: [{text:"Оның элементтерін өзгертуге БОЛМАЙДЫ", isCorrect:true}, {text:"Ол тезірек жұмыс істейді", isCorrect:false}], code: "" },
+                2: { prompt: "Tuple құру үшін қандай жақша қолданылады?", options: [{text:"Дөңгелек жақшалар ( )", isCorrect:true}, {text:"Тік жақшалар [ ]", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nmy_tuple = (10, 20, 30)\nprint(my_tuple[____])", options: [{text:"1", isCorrect:true}, {text:"2", isCorrect:false}], code: "my_tuple = (10, 20, 30)\nprint(my_tuple[____])" },
+                4: { prompt: "Кодты жазыңыз.", options: [], code: "my_tuple = (10, 20, 30)\nprint(my_tuple[1])" },
+                5: { prompt: "Керемет! Тұрақты деректер үшін Tuple өте ыңғайлы.", options: [], code: "my_tuple = (10, 20, 30)\nprint(my_tuple[1])\n# 20 ✅" }
+            }
+        },
+
+        // === 12-БӨЛІМ ===
+        "12_1": {
+            title: "18. Set құру және қайталауды жою",
+            description: "Қайталанатын элементтері бар тізімді Жиынға (Set) айналдарыру арқылы дубликаттардан арылыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Жиынның (Set) негізгі қасиеті қандай?", options: [{text:"Онда элементтер қайталанбайды (тек бірегей мәндер)", isCorrect:true}, {text:"Ол реттелген тізім", isCorrect:false}], code: "" },
+                2: { prompt: "Деректерді жиын типіне түрлендіретін функция қандай?", options: [{text:"set()", isCorrect:true}, {text:"dict()", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nL = [1, 2, 2, 3]\nmy_set = ____(L)\nprint(my_set)", options: [{text:"set", isCorrect:true}, {text:"unique", isCorrect:false}], code: "L = [1, 2, 2, 3]\nmy_set = ____(L)\nprint(my_set)" },
+                4: { prompt: "Кодты жазыңыз.", options: [], code: "L = [1, 2, 2, 3]\nmy_set = set(L)\nprint(my_set)" },
+                5: { prompt: "Керемет! Жиын егіз элементтерді автоматты түрде өшіріп тастады.", options: [], code: "L = [1, 2, 2, 3]\nmy_set = set(L)\nprint(my_set)\n# {1, 2, 3} ✅" }
+            }
+        },
+
+        // === 13-БӨЛІМ ===
+        "13_1": {
+            title: "19. Сөздік құру және мән алу",
+            description: "Оқушының аты мен бағасынан тұратын сөздік (dictionary) құрыңыз. Кілт (key) арқылы оның бағасын экранға шығарыңыз.",
+            type: "Негізгі есеп",
+            levels: {
+                1: { prompt: "Сөздік қандай құрылымнан тұрады?", options: [{text:"Кілт және Мән (key-value) жұбынан", isCorrect:true}, {text:"Тек индекстерден", isCorrect:false}], code: "" },
+                2: { prompt: "Сөздік құру үшін қандай жақша жазылады?", options: [{text:"Жүйелі жақшалар { }", isCorrect:true}, {text:"Тік жақшалар [ ]", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nstudent = {'name': 'Ali', 'grade': 5}\nprint(student[____])", options: [{text:"'grade'", isCorrect:true}, {text:"grade", isCorrect:false}], code: "student = {'name': 'Ali', 'grade': 5}\nprint(student[____])" },
+                4: { prompt: "Кодты толық жазыңыз.", options: [], code: "student = {'name': 'Ali', 'grade': 5}\nprint(student['grade'])" },
+                5: { prompt: "Керемет! Сөздіктен ақпаратты кілт сөз арқылы алуды үйрендіңіз.", options: [], code: "student = {'name': 'Ali', 'grade': 5}\nprint(student['grade'])\n# 5 ✅" }
+            }
+        },
+
+        // === 20-БӨЛІМ ===
+        "20_1": {
+            title: "20. Финалдық Жоба: Интеллектуалды Калькулятор",
+            description: "Пайдаланушыдан екі сан және амал (+, -, *, /) сұрап, тиісті математикалық есептеуді орындайтын толыққанды бағдарлама құрастырыңыз.",
+            type: "Қорытынды Жоба",
+            levels: {
+                1: { prompt: "Жобада пайдаланушы таңдаған амалды тексеру үшін не қолданылады?", options: [{text:"Көптармақты if-elif-else құрылымы", isCorrect:true}, {text:"Тек қана сызықтық код", isCorrect:false}], code: "" },
+                2: { prompt: "Бөлу амалында қандай қауіпті ескеру керек?", options: [{text:"Нөлге бөліп қою қатесін (if b == 0)", isCorrect:true}, {text:"Ештеңені ескеру керек емес", isCorrect:false}], code: "" },
+                3: { prompt: "Бос орынды толтырыңыз:\nif amal == '+':\n    print(a + b)\n____ amal == '-':\n    print(a - b)", options: [{text:"elif", isCorrect:true}, {text:"else", isCorrect:false}], code: "if amal == '+':\n    print(a + b)\n____ amal == '-':\n    print(a - b)" },
+                4: { prompt: "Барлық алған біліміңізді біріктіріп, Калькулятор жобасының толық кодын жазыңыз.", options: [], code: "a = int(input('А: '))\nb = int(input('В: '))\nop = input('Амал: ')\nif op == '+': print(a+b)\nelif op == '-': print(a-b)\nelif op == '*': print(a*b)\nelif op == '/':\n    if b != 0: print(a/b)\n    else: print('Нөлге бөлуге болмайды')" },
+                5: { prompt: "🎉 ҚҰТТЫҚТАЙМЫЗ! КУРС ТОЛЫҚ ТӘМАМДАЛДЫ!", options: [], code: "# Калькулятор Жобасы сәтті аяқталды! \n# Dreamclass Сертификаты дайын! 🎓 ✅" }
+            },
+            helpTips: { 2: "Бөлу операторында (/) бөлімнің 0-ге тең болмау шартын міндетті түрде тексеріңіз." }
+        }
+    };
+
+    // Қосымша модульдерді де толықтыруға болады. 
+    // Жоғарыда 3x3 матрицаға сиятын негізгі 20 тақырып топтастырылды.
+
+    let currentTaskId = "";
+    let currentLevel = 1;
+
+    // Платформа жүктелгенде матрицаны құру
+    function initMatrix() {
+        const grid = document.getElementById("matrixGrid");
+        grid.innerHTML = "";
+        
+        Object.keys(taskDatabase).forEach(key => {
+            const task = taskDatabase[key];
+            const card = document.createElement("div");
+            card.className = "topic-card";
+            card.onclick = () => openTask(key);
+            card.innerHTML = `
+                <h3>${task.title}</h3>
+                <small style="color:#7f8c8d;">${task.type}</small>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function openTask(id) {
+        currentTaskId = id;
+        currentLevel = 1;
+        document.getElementById("matrixGrid").style.display = "none";
+        document.getElementById("backToGrid").style.display = "inline-block";
+        document.getElementById("taskWindow").style.display = "block";
+        
+        const task = taskDatabase[id];
+        document.getElementById("taskTitle").innerText = task.title;
+        document.getElementById("taskDesc").innerText = task.description;
+
+        buildDots(Object.keys(task.levels).length);
+        loadLevel();
+    }
+
+    function buildDots(totalLevels) {
+        const dotsContainer = document.getElementById("levelDots");
+        dotsContainer.innerHTML = "";
+        for(let i=1; i<=totalLevels; i++) {
+            const dot = document.createElement("div");
+            dot.className = `dot ${i === 1 ? 'active' : ''}`;
+            dot.innerText = i;
+            dot.id = `dot_${i}`;
+            dotsContainer.appendChild(dot);
+        }
+    }
+
+    function loadLevel() {
+        const task = taskDatabase[currentTaskId];
+        const levelData = task.levels[currentLevel];
+        
+        // Дотар стилін жаңарту
+        for(let i=1; i<=Object.keys(task.levels).length; i++) {
+            const d = document.getElementById(`dot_${i}`);
+            if(i < currentLevel) { d.className = "dot completed"; }
+            else if(i === currentLevel) { d.className = "dot active"; }
+            else { d.className = "dot"; }
+        }
+
+        // Кодты көрсету
+        if(levelData.code) {
+            document.getElementById("codeDisplayArea").style.display = "block";
+            document.getElementById("codeBlock").innerText = levelData.code;
+        } else {
+            document.getElementById("codeDisplayArea").style.display = "none";
+        }
+
+        // Сұрақ пен жауаптар
+        document.getElementById("levelPrompt").innerText = levelData.prompt;
+        const optionsDiv = document.getElementById("optionsContainer");
+        optionsDiv.innerHTML = "";
+        document.getElementById("nextLevelBtn").style.display = "none";
+
+        if(levelData.options && levelData.options.length > 0) {
+            document.getElementById("questionArea").style.display = "block";
+            levelData.options.forEach(opt => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.innerText = opt.text;
+                btn.onclick = () => checkAnswer(opt.isCorrect, btn);
+                optionsDiv.appendChild(btn);
+            });
+        } else {
+            // Егер нұсқалар болмаса (ақпараттық немесе финалдық деңгей)
+            document.getElementById("nextLevelBtn").style.display = "inline-block";
+            if(currentLevel === Object.keys(task.levels).length) {
+                document.getElementById("nextLevelBtn").innerText = "Бөлімді аяқтау 🎉";
+            } else {
+                document.getElementById("nextLevelBtn").innerText = "Түсінікті, Келесі →";
+            }
+        }
+
+        // Көмекші кеңестер
+        const tipBox = document.getElementById("tipBox");
+        if(task.helpTips && task.helpTips[currentLevel]) {
+            tipBox.style.display = "block";
+            tipBox.innerHTML = `<strong>Кеңес:</strong> ${task.helpTips[currentLevel]}`;
+        } else {
+            tipBox.style.display = "none";
+        }
+    }
+
+    function checkAnswer(isCorrect, btnElement) {
+        if(isCorrect) {
+            btnElement.style.background = "#2ecc71";
+            btnElement.style.color = "white";
+            setTimeout(() => {
+                goToNext();
+            }, 800);
+        } else {
+            btnElement.style.background = "#e74c3c";
+            btnElement.style.color = "white";
+            alert("Қате жауап, қайтадан көріңіз!");
+            btnElement.style.background = "#f1f2f6";
+            btnElement.style.color = "#333";
+        }
+    }
+
+    function goToNext() {
+        const task = taskDatabase[currentTaskId];
+        if(currentLevel < Object.keys(task.levels).length) {
+            currentLevel++;
+            loadLevel();
+        } else {
+            alert("Бөлім сәтті аяқталды!");
+            closeTaskWindow();
+        }
+    }
+
+    function closeTaskWindow() {
+        document.getElementById("taskWindow").style.display = "none";
+        document.getElementById("backToGrid").style.display = "none";
+        document.getElementById("matrixGrid").style.display = "grid";
+    }
+
+    document.getElementById("backToGrid").onclick = closeTaskWindow;
+    document.getElementById("nextLevelBtn").onclick = goToNext;
+
+    // Бастапқы іске қосу
+    initMatrix();
+</script>
+
+</body>
+</html>
